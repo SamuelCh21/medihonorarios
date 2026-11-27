@@ -14,20 +14,26 @@ class UsoRecursoController extends Controller
         return UsoRecurso::with('medico', 'recurso')->orderByDesc('fecha_uso')->get();
     }
 
-    // CREATE
+    // CREATE: al registrar la solicitud se calcula el precio con el descuento por fidelidad
     public function store(Request $request)
     {
         $datos = $request->validate($this->reglas(), $this->mensajes());
 
-        return UsoRecurso::create($datos)->load('medico', 'recurso');
+        $uso = new UsoRecurso($datos);
+        $uso->calcularPrecio();
+        $uso->save();
+
+        return $uso->load('medico', 'recurso');
     }
 
-    // UPDATE
+    // UPDATE: si cambian las horas, el recurso o la fecha, el precio se vuelve a calcular
     public function update(Request $request, UsoRecurso $uso)
     {
         $datos = $request->validate($this->reglas(), $this->mensajes());
 
-        $uso->update($datos);
+        $uso->fill($datos);
+        $uso->calcularPrecio();
+        $uso->save();
 
         return $uso->load('medico', 'recurso');
     }

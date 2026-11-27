@@ -19,6 +19,7 @@ class EspecialidadController extends Controller
     {
         $datos = $request->validate([
             'nombre' => 'required|string|max:255|unique:especialidades',
+            'sueldo_planta' => 'required|numeric|min:0',
         ]);
 
         return Especialidad::create($datos);
@@ -29,6 +30,7 @@ class EspecialidadController extends Controller
     {
         $datos = $request->validate([
             'nombre' => ['required', 'string', 'max:255', Rule::unique('especialidades')->ignore($especialidad->id)],
+            'sueldo_planta' => 'required|numeric|min:0',
         ]);
 
         $especialidad->update($datos);

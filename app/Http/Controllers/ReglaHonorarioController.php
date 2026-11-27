@@ -8,33 +8,28 @@ use Illuminate\Validation\Rule;
 
 class ReglaHonorarioController extends Controller
 {
-    // READ
+    // READ: primero las de externos, luego las de planta, cada grupo por umbral
     public function index()
     {
-        return ReglaHonorario::orderBy('umbral')->get();
+        return ReglaHonorario::orderBy('tipo_vinculacion')->orderBy('umbral')->get();
     }
 
     // CREATE
     public function store(Request $request)
     {
-        $datos = $request->validate([
-            'umbral' => 'required|numeric|min:0|unique:reglas_honorarios',
-            'porcentaje' => 'required|numeric|min:0|max:100',
-        ]);
+        $datos = $request->validate($this->reglas($request));
 
         return ReglaHonorario::create($datos);
     }
 
-    // UPDATE: la regla de umbral 0 no puede cambiar de umbral
+    // UPDATE: la regla de umbral 0 de cada tipo no puede cambiar de umbral ni de tipo
     public function update(Request $request, ReglaHonorario $regla)
     {
-        $datos = $request->validate([
-            'umbral' => ['required', 'numeric', 'min:0', Rule::unique('reglas_honorarios')->ignore($regla->id)],
-            'porcentaje' => 'required|numeric|min:0|max:100',
-        ]);
+        $datos = $request->validate($this->reglas($request, $regla));
 
-        if ($regla->umbral == 0 && (float) $datos['umbral'] !== 0.0) {
-            return response()->json(['message' => 'La regla con umbral 0 es obligatoria y no puede cambiar su umbral'], 422);
+        $cambiaBase = (float) $datos['umbral'] !== 0.0 || $datos['tipo_vinculacion'] !== $regla->tipo_vinculacion;
+        if ($regla->umbral == 0 && $cambiaBase) {
+            return response()->json(['message' => 'La regla con umbral 0 es obligatoria: no puede cambiar su umbral ni su tipo'], 422);
         }
 
         $regla->update($datos);
@@ -42,7 +37,7 @@ class ReglaHonorarioController extends Controller
         return $regla;
     }
 
-    // DELETE: siempre tiene que existir una regla con umbral 0
+    // DELETE: cada tipo siempre tiene que tener su regla con umbral 0
     public function destroy(ReglaHonorario $regla)
     {
         if ($regla->umbral == 0) {
@@ -52,5 +47,20 @@ class ReglaHonorarioController extends Controller
         $regla->delete();
 
         return response()->json(['mensaje' => 'Regla eliminada']);
+    }
+
+    // el umbral se puede repetir, pero solo una vez por tipo (externo o planta)
+    private function reglas(Request $request, ?ReglaHonorario $regla = null): array
+    {
+        return [
+            'tipo_vinculacion' => 'required|in:externo,planta',
+            'umbral' => [
+                'required', 'numeric', 'min:0',
+                Rule::unique('reglas_honorarios')
+                    ->where('tipo_vinculacion', $request->tipo_vinculacion)
+                    ->ignore($regla?->id),
+            ],
+            'porcentaje' => 'required|numeric|min:0|max:100',
+        ];
     }
 }

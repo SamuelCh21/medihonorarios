@@ -10,6 +10,7 @@ return [
     'in' => 'El :attribute escogido no es válido.',
     'date' => 'El campo :attribute debe ser una fecha válida.',
     'numeric' => 'El campo :attribute debe ser un número.',
+    'integer' => 'El campo :attribute debe ser un número entero.',
     'max' => [
         'numeric' => 'El campo :attribute no puede ser mayor a :max.',
         'string' => 'El campo :attribute no puede tener más de :max caracteres.',
@@ -36,5 +37,10 @@ return [
         'tarifa_hora' => 'tarifa por hora',
         'umbral' => 'umbral',
         'porcentaje' => 'porcentaje',
+        'sueldo_planta' => 'sueldo de planta',
+        'rentas_minimas' => 'rentas mínimas',
+        'margen_ahorro' => 'margen de ahorro',
+        'llamados_minimos_mes' => 'llamados mínimos al mes',
+        'meses_analisis' => 'meses de análisis',
     ],
 ];
