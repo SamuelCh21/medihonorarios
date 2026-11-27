@@ -2,30 +2,53 @@
 import { ref, onMounted } from 'vue'
 import axios from 'axios'
 import Login from './components/Login.vue'
+import Contrataciones from './components/core/Contrataciones.vue'
+import Fidelidad from './components/core/Fidelidad.vue'
+import Atenciones from './components/admin/Atenciones.vue'
+import UsosRecurso from './components/admin/UsosRecurso.vue'
 import Usuarios from './components/admin/Usuarios.vue'
 import Medicos from './components/admin/Medicos.vue'
 import Especialidades from './components/admin/Especialidades.vue'
 import Reglas from './components/admin/Reglas.vue'
+import ReglasDescuento from './components/admin/ReglasDescuento.vue'
 import Recursos from './components/admin/Recursos.vue'
-import Atenciones from './components/admin/Atenciones.vue'
-import UsosRecurso from './components/admin/UsosRecurso.vue'
+import Parametros from './components/admin/Parametros.vue'
 
 const logueado = ref(false)
 const role = ref('')
 const nombre = ref('')
 const cargando = ref(true)
 
-// pestañas del panel del administrador
-const pestanas = [
-  { id: 'usuarios', texto: 'Usuarios', componente: Usuarios },
-  { id: 'medicos', texto: 'Médicos', componente: Medicos },
-  { id: 'especialidades', texto: 'Especialidades', componente: Especialidades },
-  { id: 'reglas', texto: 'Reglas de honorarios', componente: Reglas },
-  { id: 'recursos', texto: 'Recursos', componente: Recursos },
-  { id: 'atenciones', texto: 'Atenciones', componente: Atenciones },
-  { id: 'usos', texto: 'Usos de recurso', componente: UsosRecurso },
+// pestañas del administrador, agrupadas: decisiones (el core), registro del día a día y configuración
+const grupos = [
+  {
+    titulo: 'Decisiones',
+    pestanas: [
+      { id: 'contrataciones', texto: 'Contrataciones', componente: Contrataciones },
+      { id: 'fidelidad', texto: 'Fidelidad', componente: Fidelidad },
+    ],
+  },
+  {
+    titulo: 'Registro',
+    pestanas: [
+      { id: 'llamados', texto: 'Llamados del hospital', componente: Atenciones },
+      { id: 'solicitudes', texto: 'Solicitudes de médicos', componente: UsosRecurso },
+    ],
+  },
+  {
+    titulo: 'Configuración',
+    pestanas: [
+      { id: 'medicos', texto: 'Médicos', componente: Medicos },
+      { id: 'especialidades', texto: 'Especialidades', componente: Especialidades },
+      { id: 'reglas', texto: 'Reglas de honorarios', componente: Reglas },
+      { id: 'reglas-descuento', texto: 'Reglas de descuento', componente: ReglasDescuento },
+      { id: 'recursos', texto: 'Recursos', componente: Recursos },
+      { id: 'parametros', texto: 'Parámetros', componente: Parametros },
+      { id: 'usuarios', texto: 'Usuarios', componente: Usuarios },
+    ],
+  },
 ]
-const pestana = ref(pestanas[0])
+const pestana = ref(grupos[0].pestanas[0])
 
 async function revisarSesion() {
   const res = await axios.get('/auth/me')
@@ -40,7 +63,7 @@ async function salir() {
   logueado.value = false
   role.value = ''
   nombre.value = ''
-  pestana.value = pestanas[0]
+  pestana.value = grupos[0].pestanas[0]
 }
 
 onMounted(revisarSesion)
@@ -58,14 +81,17 @@ onMounted(revisarSesion)
     <!-- panel del administrador -->
     <template v-if="role === 'admin'">
       <div class="menu">
-        <button v-for="p in pestanas" :key="p.id" :class="{ activo: pestana.id === p.id }" @click="pestana = p">
-          {{ p.texto }}
-        </button>
+        <div v-for="g in grupos" :key="g.titulo" class="grupo-menu">
+          <span class="titulo-grupo">{{ g.titulo }}</span>
+          <button v-for="p in g.pestanas" :key="p.id" :class="{ activo: pestana.id === p.id }" @click="pestana = p">
+            {{ p.texto }}
+          </button>
+        </div>
       </div>
       <component :is="pestana.componente" :key="pestana.id" />
     </template>
 
-    <!-- gerencia y médico: sus pantallas vienen con el core -->
+    <!-- gerencia y médico: sus pantallas vienen después -->
     <div v-else class="tarjeta">
       <p>Tus pantallas estarán disponibles pronto.</p>
     </div>

@@ -94,9 +94,23 @@ button + button {
 
 .menu {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 8px;
   margin-bottom: 20px;
+}
+
+.grupo-menu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.titulo-grupo {
+  width: 110px;
+  font-size: 13px;
+  font-weight: bold;
+  color: #6b7280;
 }
 
 .menu button {
@@ -138,6 +152,63 @@ button + button {
   padding: 2px 8px;
   border-radius: 10px;
   background: #e5e7eb;
+}
+
+/* colores de las etiquetas de decisión */
+.etiqueta.verde {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.etiqueta.naranja {
+  background: #ffedd5;
+  color: #9a3412;
+}
+
+.etiqueta.roja {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.exito {
+  color: #166534;
+  margin: 10px 0 0;
+}
+
+.nota {
+  color: #6b7280;
+  font-size: 13px;
+}
+
+.nota .etiqueta {
+  margin-left: 4px;
+}
+
+.dos-columnas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+/* tarjetas de resumen arriba de una tabla */
+.resumen {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 15px;
+}
+
+.resumen div {
+  flex: 1;
+  min-width: 150px;
+  background: #f3f4f6;
+  border-radius: 6px;
+  padding: 10px;
+}
+
+.resumen strong {
+  display: block;
+  font-size: 20px;
 }
 
 table {

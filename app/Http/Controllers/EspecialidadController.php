@@ -11,7 +11,10 @@ class EspecialidadController extends Controller
     // READ
     public function index()
     {
-        return Especialidad::orderBy('nombre')->get();
+        // también cuántos médicos de planta tiene cada una (si es 0, sus externos tienen prioridad para contratar)
+        return Especialidad::withCount(['medicos as medicos_planta' => fn ($consulta) => $consulta->where('tipo_vinculacion', 'planta')])
+            ->orderBy('nombre')
+            ->get();
     }
 
     // CREATE

@@ -69,7 +69,7 @@ async function editar(a) {
 }
 
 async function eliminar(a) {
-  if (!confirm('¿Eliminar esta atención?')) return
+  if (!confirm('¿Eliminar este llamado?')) return
   error.value = ''
   try {
     await axios.delete('/api/atenciones/' + a.id)
@@ -84,7 +84,7 @@ onMounted(cargar)
 
 <template>
   <div class="tarjeta">
-    <h3>{{ editandoId ? 'Editar atención' : 'Nueva atención' }}</h3>
+    <h3>{{ editandoId ? 'Editar llamado' : 'Nuevo llamado del hospital' }}</h3>
     <form class="formulario" @submit.prevent="guardar">
       <select v-model="especialidadId" @change="cambiarEspecialidad">
         <option value="" disabled>1. Escoge la especialidad</option>
@@ -104,7 +104,8 @@ onMounted(cargar)
   </div>
 
   <div class="tarjeta">
-    <h3>Atenciones</h3>
+    <h3>Llamados del hospital</h3>
+    <p class="nota">Veces que el hospital llamó a un médico. Aquí nosotros le pagamos honorarios según las reglas de su tipo.</p>
     <table>
       <thead>
         <tr><th>Fecha</th><th>Médico</th><th>Especialidad</th><th>Servicio</th><th>Monto</th><th></th></tr>
