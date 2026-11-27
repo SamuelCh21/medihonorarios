@@ -8,7 +8,11 @@ class Especialidad extends Model
 {
     protected $table = 'especialidades';
 
-    protected $fillable = ['nombre'];
+    protected $fillable = ['nombre', 'sueldo_planta'];
+
+    protected $casts = [
+        'sueldo_planta' => 'float',
+    ];
 
     public function medicos()
     {
