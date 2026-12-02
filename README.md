@@ -28,7 +28,7 @@ Materia: ISWZ3101 Ingeniería Web (UDLA).
 | Parte | Tecnología |
 | :--- | :--- |
 | Backend | Laravel 13 (PHP 8.3 o superior) |
-| Frontend | Vue 3 (Composition API, `<script setup>`), Axios, Vite |
+| Frontend | Vue 3 (Composition API, `<script setup>`), Axios, Vite, Chart.js (gráficos), CSS propio sin frameworks |
 | Base de datos | MySQL en local, PostgreSQL en el despliegue |
 | Despliegue | Docker en Render |
 
@@ -97,6 +97,14 @@ Los datos de ejemplo tienen fechas **relativas al día en que se siembran** (los
 
 Carlos Mena renta el quirófano cada 2 días: sus primeras 5 rentas no tienen descuento, de la 6.ª a la 10.ª tienen 5 %, de la 11.ª a la 15.ª 10 % y la 16.ª 15 % ($80 → $68).
 
+Como las fechas son relativas, la ventana de 30 días de fidelidad avanza con el tiempo y Carlos va teniendo menos rentas recientes. Para volver a estos valores exactos, se vuelve a sembrar la base con `php artisan migrate:fresh --seed`.
+
+### Cómo se ve en la pantalla
+
+- **Contrataciones:** resumen arriba (recomendados, prioridad alta, ahorro total y criterios), tabla con filtro (Todos / Contratar / No conviene / Viene poco) y, al hacer clic en un médico, sus barras externo vs planta con la explicación de la decisión. Abajo, tres gráficos: costo externo vs planta, ahorro % con la línea del margen mínimo y el mapa de la decisión (llamados al mes vs ahorro %). Las líneas de los gráficos salen de los parámetros, así que se mueven si se cambian.
+- **Fidelidad:** cada médico con una barra de progreso que tiene una marca en cada nivel de descuento (las marcas salen de las reglas de descuento).
+- La pantalla no calcula nada: solo muestra lo que devuelve el servidor.
+
 ---
 
 ## Arquitectura MVC
@@ -127,11 +135,15 @@ database/
   seeders/            UsuariosSeeder, ClinicaSeeder, DatabaseSeeder
 lang/es/validation.php   mensajes de validación en español
 resources/
-  css/app.css
-  js/App.vue          elige la pantalla según la sesión y el rol; menú agrupado
-  js/errores.js       saca el mensaje de error que manda Laravel
-  js/formato.js       muestra los números como dinero
-  js/components/      Login.vue, core/ (Contrataciones, Fidelidad) y admin/ (un componente por tabla)
+  css/app.css         estilos; los colores (paleta azul petróleo) están en variables al inicio
+  js/App.vue          elige la pantalla según la sesión y el rol; menú lateral con buscador y submenús
+  js/errores.js       saca el mensaje de error de Laravel, general o por campo (erroresPorCampo)
+  js/formato.js       dinero, iniciales y búsqueda sin tildes
+  js/avisos.js        ventana de confirmación y aviso flotante que usan todas las pantallas
+  js/iconos.js        dibujos SVG de los íconos
+  js/components/      Login.vue y piezas comunes: Icono, Campo, SelectBuscador, Confirmacion, AvisoFlotante
+  js/components/core/ Contrataciones (tabla con detalle), GraficosContratacion (Chart.js), Fidelidad
+  js/components/admin/ un componente por tabla
 routes/web.php        todas las rutas (con sesión, sin api.php)
 Dockerfile, docker-start.sh, .dockerignore
 ```
