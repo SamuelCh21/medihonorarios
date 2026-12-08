@@ -196,7 +196,7 @@ Dockerfile, docker-start.sh, .dockerignore
 | `reglas_honorarios` | tipo_vinculacion, umbral, porcentaje (umbral único por tipo) | tabla de parámetros |
 | `reglas_descuento` | rentas_minimas (único), porcentaje | tabla de parámetros |
 | `parametros` | margen_ahorro, llamados_minimos_mes, meses_analisis (una sola fila) | tabla de parámetros |
-| `recursos` | nombre, tarifa_hora | tiene muchos usos |
+| `recursos` | nombre, tarifa_hora, descripcion (opcional) | tiene muchos usos |
 | `atenciones` (llamados) | fecha_atencion, servicio, monto_cobrado | pertenece a un médico |
 | `usos_recurso` (solicitudes) | fecha_uso, horas, precio_base, descuento, precio_final | pertenece a un médico y a un recurso |
 
@@ -264,6 +264,16 @@ Todas las rutas `/api/*` pasan por `auth` y por el rol que les toca, en tres gru
 - `role:admin`: todo lo demás.
 
 Sin sesión responden 401, y con otro rol, 403.
+
+---
+
+## Pruebas automáticas
+
+Están en `tests/Feature/` y se corren con `php artisan test`. Usan una base SQLite en memoria con los mismos datos del seeder, así que no tocan la base MySQL.
+
+- `PermisosTest`: login, y qué rutas puede usar cada rol (200, 401 o 403).
+- `CoreTest`: honorarios, valores de control de Contrataciones, pasar a planta, descuentos por fidelidad, cédula inválida y estadísticas.
+- `MiPanelTest`: el médico ve solo lo suyo y pide rentas a su nombre, sin fechas pasadas; el de planta no puede pedir.
 
 ---
 

@@ -19,6 +19,7 @@ class RecursoController extends Controller
         $datos = $request->validate([
             'nombre' => 'required|string|max:255',
             'tarifa_hora' => 'required|numeric|min:0.01',
+            'descripcion' => 'nullable|string|max:255',
         ]);
 
         return Recurso::create($datos);
@@ -30,6 +31,7 @@ class RecursoController extends Controller
         $datos = $request->validate([
             'nombre' => 'required|string|max:255',
             'tarifa_hora' => 'required|numeric|min:0.01',
+            'descripcion' => 'nullable|string|max:255',
         ]);
 
         $recurso->update($datos);

@@ -9,7 +9,7 @@ import Campo from '../Campo.vue'
 
 const recursos = ref([])
 const editandoId = ref(null)
-const form = ref({ nombre: '', tarifa_hora: '' })
+const form = ref({ nombre: '', tarifa_hora: '', descripcion: '' })
 const error = ref('')
 const errores = ref({})
 
@@ -20,7 +20,7 @@ async function cargar() {
 
 function limpiar() {
   editandoId.value = null
-  form.value = { nombre: '', tarifa_hora: '' }
+  form.value = { nombre: '', tarifa_hora: '', descripcion: '' }
   error.value = ''
   errores.value = {}
 }
@@ -43,7 +43,7 @@ async function guardar() {
 
 function editar(r) {
   editandoId.value = r.id
-  form.value = { nombre: r.nombre, tarifa_hora: r.tarifa_hora }
+  form.value = { nombre: r.nombre, tarifa_hora: r.tarifa_hora, descripcion: r.descripcion }
   error.value = ''
   errores.value = {}
 }
@@ -77,6 +77,9 @@ onMounted(cargar)
         <Campo etiqueta="Tarifa por hora" :error="errores.tarifa_hora">
           <div class="prefijo"><span>$</span><input v-model="form.tarifa_hora" type="number" step="0.01" placeholder="0.00" /></div>
         </Campo>
+        <Campo etiqueta="Descripción" :error="errores.descripcion">
+          <input v-model="form.descripcion" placeholder="Ej: Sala de operaciones" />
+        </Campo>
       </div>
       <div class="acciones-form">
         <button type="submit"><Icono nombre="check" />{{ editandoId ? 'Actualizar' : 'Guardar recurso' }}</button>
@@ -94,15 +97,17 @@ onMounted(cargar)
     <div class="tabla-scroll">
       <table>
         <thead>
-          <tr><th>Nombre</th><th>Tarifa por hora</th><th></th></tr>
+          <tr><th>Nombre</th><th>Tarifa por hora</th><th>Descripción</th><th></th></tr>
         </thead>
         <tbody>
           <tr v-for="r in recursos" :key="r.id">
             <td>{{ r.nombre }}</td>
             <td>{{ dinero(r.tarifa_hora) }}</td>
+            <td>{{ r.descripcion }}</td>
             <td class="acciones-fila">
               <button class="btn-icono" title="Editar" @click="editar(r)"><Icono nombre="lapiz" /></button>
               <button class="btn-icono peligro" title="Eliminar" @click="eliminar(r)"><Icono nombre="basura" /></button>
+            
             </td>
           </tr>
         </tbody>
