@@ -7,17 +7,21 @@ Sistema web para clínicas y centros médicos privados que trabajan con médicos
 
 Materia: ISWZ3101 Ingeniería Web (UDLA).
 
-> **Estado del proyecto:** el proyecto avanza por entregas. Ya están el login, los roles, la administración (entrega 1) y el core de decisiones (entrega 2). Las pantallas de gerencia y de médico llegan en la siguiente entrega. La versión desplegada en Render todavía es la de la entrega 1.
+> **Estado del proyecto:** ya están el login, la administración (entrega 1), el core de decisiones (entrega 2) y las pantallas de los tres roles: administración, gerencia (con estadísticas) y médico. La versión desplegada en Render todavía es la de la entrega 1.
 
 ---
 
 ## Qué hace el sistema
 
 - **Login por sesión** con contraseñas encriptadas con bcrypt (`Hash::make`).
-- **Tres roles:** `admin`, `gerencia` y `medico`. Hoy el único con pantallas es el administrador; gerencia y médico entran, pero sus pantallas llegan después.
-- **Core de decisiones (solo admin):**
-  - **Contrataciones:** analiza a cada médico externo y recomienda pasarlo a planta cuando conviene, con un botón para hacerlo.
+- **Tres roles, cada uno con sus pantallas:**
+  - `admin`: todo (core, estadísticas, registro y configuración).
+  - `gerencia`: ve el core y las estadísticas para decidir, pero **no cambia nada** (sin botón de pasar a planta).
+  - `medico`: ve **solo sus datos**: sus llamados con su honorario y sus rentas con su descuento; además puede pedir una renta.
+- **Core de decisiones (admin y gerencia):**
+  - **Contrataciones:** analiza a cada médico externo y recomienda pasarlo a planta cuando conviene. Solo el admin tiene el botón para hacerlo.
   - **Fidelidad:** los médicos que rentan recursos seguido reciben descuento automático en sus siguientes rentas.
+- **Estadísticas (admin y gerencia):** cuánto pagamos en honorarios, cuánto ganamos por rentas, gráfico mes a mes y rankings de médicos y especialidades.
 - **Registro del día a día:** *Llamados del hospital* (la clínica llama a un médico y le paga honorarios) y *Solicitudes de médicos* (el médico viene por su cuenta a rentar un recurso y nos paga).
 - **Configuración:** médicos, especialidades (con su sueldo de planta), reglas de honorarios por tipo, reglas de descuento, recursos, parámetros del análisis y usuarios.
 - **Validación en backend de un dato sensible:** la **cédula del médico** se valida en el servidor antes de guardarla.
@@ -38,7 +42,7 @@ Materia: ISWZ3101 Ingeniería Web (UDLA).
 
 ### Decisión 1: ¿contratar de planta a un médico externo?
 
-Está en `app/Http/Controllers/ContratacionController.php` y cruza **médicos, especialidades, llamados (atenciones), reglas de honorarios y parámetros**.
+Está en `app/Http/Controllers/ContratacionController.php` (el honorario de cada llamado lo calcula `ReglaHonorario::honorario()` en el modelo, y lo usan también Estadísticas y la pantalla del médico) y cruza **médicos, especialidades, llamados (atenciones), reglas de honorarios y parámetros**.
 
 La idea: un médico de planta cobra un **sueldo** y además un **porcentaje menor** de honorarios (porque ya tiene sueldo). Si a un externo le pagamos más de lo que costaría tenerlo de planta, conviene ofrecerle contrato.
 
@@ -68,6 +72,8 @@ En la pantalla *Contrataciones* el botón **Pasar a planta** cambia al médico a
 Está en `app/Models/UsoRecurso.php` (método `calcularPrecio()`) y en `app/Http/Controllers/FidelidadController.php`. Cruza **solicitudes (usos de recurso), recursos y reglas de descuento**.
 
 Cuando un médico viene a rentar un recurso (por ejemplo el quirófano), el sistema cuenta cuántas veces rentó en los **30 días anteriores** y le aplica la regla de descuento con más rentas que alcance. El precio base, el descuento y el precio final **se guardan** en la solicitud, así no cambian si después se modifican las tarifas o las reglas. El médico no tiene que pedir nada: el descuento se aplica solo.
+
+Las fechas usan la hora de Ecuador (`'timezone' => 'America/Guayaquil'` en `config/app.php`). Con UTC, después de las 19:00 el servidor ya creía que era el día siguiente y se corrían los 30 días.
 
 ### Reglas que usa el core (datos de ejemplo)
 
@@ -107,14 +113,41 @@ Como las fechas son relativas, la ventana de 30 días de fidelidad avanza con el
 
 ---
 
+## Pantallas de gerencia y de médico
+
+### Gerencia: ver para decidir
+
+La gerencia ve **Contrataciones**, **Fidelidad** y **Estadísticas**. Contrataciones le llega en modo solo lectura (prop `soloLectura`): no sale la columna *Pasar a planta*. Aunque alguien mande la petición a mano, el servidor responde 403, porque `POST /api/contrataciones/{medico}/contratar` está solo en el grupo `role:admin`.
+
+### Estadísticas
+
+Está en `app/Http/Controllers/EstadisticaController.php` y en `components/core/Estadisticas.vue`. Se escoge el periodo (3, 6 o 12 meses, contando el actual) y muestra:
+
+- **Resumen:** llamados y lo facturado, lo que pagamos en honorarios, lo que ganamos por rentas y lo que dejamos de cobrar por descuentos.
+- **Mes a mes:** barras apiladas de honorarios (externos + planta) y una línea con los ingresos por rentas. Los meses sin datos también salen, en cero.
+- **Rankings (top 5):** médicos con más llamados, médicos que más cobran en honorarios, médicos que más rentan y especialidades más llamadas.
+
+El honorario de cada llamado se calcula con las reglas del tipo actual del médico.
+
+### Médico: solo lo suyo
+
+Está en `app/Http/Controllers/MiPanelController.php` y en `components/medico/`. El servidor busca el médico enlazado al usuario que inició sesión (`medicos.user_id`), así que **cada médico solo ve sus datos**. Si el usuario no está enlazado a ningún médico, responde 404 con un mensaje.
+
+- **Mis llamados:** sus llamados de este mes y en total, y cada llamado con lo que cobró el hospital y su honorario.
+- **Mis rentas:** su nivel de fidelidad (rentas en 30 días, descuento de la próxima renta y cuánto le falta para el siguiente nivel), el formulario para **pedir una renta** y la lista de sus rentas.
+
+Al pedir una renta el médico solo escoge recurso, fecha y horas. El `medico_id` nunca viene del formulario: lo pone el servidor. El precio y el descuento salen del mismo `calcularPrecio()` que usa el admin. La pantalla muestra un precio aproximado antes de guardar, pero el que vale es el del servidor. A un médico de planta no se le muestra el formulario, porque a él no se le cobra.
+
+---
+
 ## Arquitectura MVC
 
 | Capa | Ubicación | Descripción |
 | :--- | :--- | :--- |
-| Modelo | `app/Models/` | Una clase por tabla con sus relaciones Eloquent. `UsoRecurso` también calcula su precio con descuento y `Parametro` devuelve la fila de parámetros. |
+| Modelo | `app/Models/` | Una clase por tabla con sus relaciones Eloquent. `ReglaHonorario` calcula el honorario de un llamado, `UsoRecurso` calcula su precio con descuento y `Parametro` devuelve la fila de parámetros. |
 | Vista | `resources/views/app.blade.php` y `resources/js/` | Blade solo da el contenedor `#app`; Vue pinta toda la interfaz (`App.vue` y `components/`). |
-| Controlador | `app/Http/Controllers/` | Reciben la petición, validan y guardan. Uno por tabla, más `AuthController` y los dos del core: `ContratacionController` y `FidelidadController`. |
-| Middleware | `app/Http/Middleware/RoleMiddleware.php` | Deja pasar solo a los roles indicados, por ejemplo `role:admin`. Si no, responde 403. |
+| Controlador | `app/Http/Controllers/` | Reciben la petición, validan y guardan. Uno por tabla, más `AuthController`, los dos del core (`ContratacionController` y `FidelidadController`), `EstadisticaController` y `MiPanelController` (pantallas del médico). |
+| Middleware | `app/Http/Middleware/RoleMiddleware.php` | Deja pasar solo a los roles indicados, por ejemplo `role:admin` o `role:admin,gerencia`. Si no, responde 403. |
 | Regla de validación | `app/Rules/CedulaEcuatoriana.php` | Valida la cédula con el algoritmo oficial. |
 
 ## Estructura
@@ -124,7 +157,8 @@ app/
   Http/Controllers/   AuthController, UserController, MedicoController, EspecialidadController,
                       ReglaHonorarioController, ReglaDescuentoController, RecursoController,
                       AtencionController, UsoRecursoController, ParametroController,
-                      ContratacionController (core), FidelidadController (core)
+                      ContratacionController (core), FidelidadController (core),
+                      EstadisticaController, MiPanelController (médico)
   Http/Middleware/    RoleMiddleware
   Models/             User, Medico, Especialidad, ReglaHonorario, ReglaDescuento, Recurso,
                       Atencion, UsoRecurso, Parametro
@@ -136,13 +170,15 @@ database/
 lang/es/validation.php   mensajes de validación en español
 resources/
   css/app.css         estilos; los colores (paleta azul petróleo) están en variables al inicio
-  js/App.vue          elige la pantalla según la sesión y el rol; menú lateral con buscador y submenús
+  js/App.vue          arma el menú según el rol (admin, gerencia o médico); menú lateral con buscador y submenús
   js/errores.js       saca el mensaje de error de Laravel, general o por campo (erroresPorCampo)
   js/formato.js       dinero, iniciales y búsqueda sin tildes
   js/avisos.js        ventana de confirmación y aviso flotante que usan todas las pantallas
   js/iconos.js        dibujos SVG de los íconos
   js/components/      Login.vue y piezas comunes: Icono, Campo, SelectBuscador, Confirmacion, AvisoFlotante
-  js/components/core/ Contrataciones (tabla con detalle), GraficosContratacion (Chart.js), Fidelidad
+  js/components/core/ Contrataciones (tabla con detalle), GraficosContratacion (Chart.js), Fidelidad,
+                      Estadisticas (resumen, gráfico mes a mes y rankings)
+  js/components/medico/ MisLlamados, MisRentas
   js/components/admin/ un componente por tabla
 routes/web.php        todas las rutas (con sesión, sin api.php)
 Dockerfile, docker-start.sh, .dockerignore
@@ -188,6 +224,7 @@ Así, aunque alguien se salte la pantalla y mande la petición a mano, el servid
 ### 3. Otras reglas de negocio validadas en el servidor
 
 - Una solicitud de recurso solo se acepta para médicos externos.
+- Cuando el médico pide una renta, la fecha no puede ser anterior a hoy y siempre queda a su nombre (el servidor pone el `medico_id`).
 - No se puede eliminar un médico, especialidad o recurso que ya tenga datos asociados (responde 409).
 - Cada tipo de regla de honorarios (externo y planta) siempre tiene su regla de umbral 0: no se puede borrar ni cambiar de umbral o de tipo.
 - Los porcentajes van de 0 a 100 y los parámetros se validan (por ejemplo, los meses de análisis son un número entero).
@@ -204,20 +241,29 @@ Todas están en `routes/web.php`. El login es por sesión, por eso no se usa `ap
 | `POST` | `/auth/login` | Inicia sesión (público) |
 | `POST` | `/auth/logout` | Cierra sesión (público) |
 | `GET` | `/auth/me` | Dice si hay sesión, el nombre y el rol (público) |
-| `GET` | `/api/contrataciones` | **Core:** análisis de contratación de los médicos externos |
-| `POST` | `/api/contrataciones/{medico}/contratar` | **Core:** pasa al médico a planta |
-| `GET` | `/api/fidelidad` | **Core:** rentas de los últimos 30 días y descuento de la próxima renta |
+| `GET` | `/api/contrataciones` | **Core:** análisis de contratación de los médicos externos (admin y gerencia) |
+| `POST` | `/api/contrataciones/{medico}/contratar` | **Core:** pasa al médico a planta (solo admin) |
+| `GET` | `/api/fidelidad` | **Core:** rentas de los últimos 30 días y descuento de la próxima renta (admin y gerencia) |
+| `GET` | `/api/estadisticas?meses=3` | Resumen, mes a mes y rankings; `meses` puede ser 3, 6 o 12 (admin y gerencia) |
+| `GET` | `/api/mi/llamados` | Llamados del médico que inició sesión, con su honorario (solo médico) |
+| `GET`, `POST` | `/api/mi/rentas` | Rentas y fidelidad del médico; `POST` pide una renta nueva (solo médico) |
 | `GET`, `PUT` | `/api/parametros` | Ver y editar los parámetros del análisis |
 | `GET`, `POST`, `PUT`, `DELETE` | `/api/atenciones` | Llamados del hospital |
 | `GET`, `POST`, `PUT`, `DELETE` | `/api/usos-recurso` | Solicitudes de médicos (calcula el precio con descuento) |
 | `GET`, `POST`, `PUT`, `DELETE` | `/api/medicos` | Médicos (filtros `especialidad_id` y `tipo_vinculacion`) |
 | `GET`, `POST`, `PUT`, `DELETE` | `/api/especialidades` | Especialidades (incluye cuántos médicos de planta tiene cada una) |
 | `GET`, `POST`, `PUT`, `DELETE` | `/api/reglas-honorarios` | Reglas de honorarios por tipo |
-| `GET`, `POST`, `PUT`, `DELETE` | `/api/reglas-descuento` | Reglas de descuento por fidelidad |
+| `GET`, `POST`, `PUT`, `DELETE` | `/api/reglas-descuento` | Reglas de descuento por fidelidad (`GET` también para gerencia) |
 | `GET`, `POST`, `PUT`, `DELETE` | `/api/recursos` | Recursos de la clínica |
 | `GET`, `POST`, `PUT`, `DELETE` | `/api/usuarios` | Usuarios |
 
-Todas las rutas `/api/*` pasan por `auth` y `role:admin`. Sin sesión responden 401 y con otro rol, 403.
+Todas las rutas `/api/*` pasan por `auth` y por el rol que les toca, en tres grupos:
+
+- `role:admin,gerencia`: lectura del core, estadísticas y `GET /api/reglas-descuento`.
+- `role:medico`: las rutas `/api/mi/*`.
+- `role:admin`: todo lo demás.
+
+Sin sesión responden 401, y con otro rol, 403.
 
 ---
 
@@ -269,11 +315,11 @@ Requisitos: PHP 8.3 o superior, Composer, Node.js y MySQL (por ejemplo con Larag
 
 Los crea el seeder. Todos tienen la contraseña `1234`.
 
-| Rol | Correo | Qué ve hoy |
+| Rol | Correo | Qué ve |
 | :--- | :--- | :--- |
-| Administrador | `admin@test.com` | Core de decisiones, registro y configuración |
-| Gerencia | `gerencia@test.com` | Mensaje de "pronto" (sus pantallas llegan después) |
-| Médico | `medico@test.com` | Mensaje de "pronto" (está enlazado al Dr. Carlos Mena) |
+| Administrador | `admin@test.com` | Contrataciones (con *Pasar a planta*), Fidelidad, Estadísticas, registro y configuración |
+| Gerencia | `gerencia@test.com` | Contrataciones (solo lectura), Fidelidad y Estadísticas |
+| Médico | `medico@test.com` | Mis llamados y Mis rentas (está enlazado al Dr. Carlos Mena) |
 
 Los datos de ejemplo incluyen 6 médicos (4 externos y 2 de planta, con cédulas válidas), 5 especialidades con su sueldo de planta, las reglas de honorarios y de descuento de arriba, tres recursos, 135 llamados y 19 solicitudes.
 
