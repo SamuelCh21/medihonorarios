@@ -65,7 +65,7 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    'timezone' => 'America/Guayaquil', // hora de Ecuador: si no, después de las 19:00 el servidor ya cree que es mañana
 
     /*
     |--------------------------------------------------------------------------

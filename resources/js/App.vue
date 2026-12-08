@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import axios from 'axios'
 import Login from './components/Login.vue'
 import Icono from './components/Icono.vue'
@@ -8,6 +8,9 @@ import AvisoFlotante from './components/AvisoFlotante.vue'
 import { normalizar } from './formato'
 import Contrataciones from './components/core/Contrataciones.vue'
 import Fidelidad from './components/core/Fidelidad.vue'
+import Estadisticas from './components/core/Estadisticas.vue'
+import MisLlamados from './components/medico/MisLlamados.vue'
+import MisRentas from './components/medico/MisRentas.vue'
 import Atenciones from './components/admin/Atenciones.vue'
 import UsosRecurso from './components/admin/UsosRecurso.vue'
 import Usuarios from './components/admin/Usuarios.vue'
@@ -23,11 +26,22 @@ const role = ref('')
 const nombre = ref('')
 const cargando = ref(true)
 
-// pantallas del core: van sueltas, arriba del menú
-const core = [
-  { id: 'contrataciones', texto: 'Contrataciones', icono: 'balanza', componente: Contrataciones },
+// pantallas de arriba del menú. El médico tiene las suyas (solo ve sus datos);
+// admin y gerencia ven el core, y a la gerencia Contrataciones le llega con soloLectura
+const core = computed(() => role.value === 'medico' ? [
+  { id: 'mis-llamados', texto: 'Mis llamados', icono: 'telefono', componente: MisLlamados },
+  { id: 'mis-rentas', texto: 'Mis rentas', icono: 'quirofano', componente: MisRentas },
+] : [
+  {
+    id: 'contrataciones',
+    texto: 'Contrataciones',
+    icono: 'balanza',
+    componente: Contrataciones,
+    props: { soloLectura: role.value === 'gerencia' },
+  },
   { id: 'fidelidad', texto: 'Fidelidad', icono: 'estrella', componente: Fidelidad },
-]
+  { id: 'estadisticas', texto: 'Estadísticas', icono: 'barras', componente: Estadisticas },
+])
 
 // pantallas de administración: van dentro de submenús que se abren y cierran
 const submenus = ref([
@@ -56,7 +70,7 @@ const submenus = ref([
   },
 ])
 
-const pestana = ref(core[0])
+const pestana = ref(core.value[0])
 const busqueda = ref('')
 const colapsado = ref(false)
 const menuPerfil = ref(false)
@@ -87,6 +101,7 @@ async function revisarSesion() {
   logueado.value = res.data.logueado
   role.value = res.data.role
   nombre.value = res.data.nombre
+  pestana.value = core.value[0] // ya con el rol, para que Contrataciones sepa si es solo lectura
   cargando.value = false
 }
 
@@ -96,7 +111,6 @@ async function salir() {
   role.value = ''
   nombre.value = ''
   menuPerfil.value = false
-  pestana.value = core[0]
 }
 
 onMounted(() => {
@@ -111,8 +125,8 @@ onBeforeUnmount(() => document.removeEventListener('click', cerrarPerfil))
   <Login v-else-if="!logueado" @login="revisarSesion" />
 
   <div v-else :class="['app', { colapsado }]">
-    <!-- menú lateral (solo el administrador tiene pantallas por ahora) -->
-    <nav v-if="role === 'admin'" class="lateral">
+    <!-- menú lateral: admin ve todo; gerencia solo el core; médico solo sus pantallas -->
+    <nav class="lateral">
       <div class="marca">
         <div class="logo"><Icono nombre="cruz" /></div>
         <strong>MediHonorarios</strong>
@@ -126,15 +140,15 @@ onBeforeUnmount(() => document.removeEventListener('click', cerrarPerfil))
         <input v-model="busqueda" placeholder="Buscar pantalla..." />
       </label>
 
-      <div class="seccion">Core</div>
+      <div class="seccion">{{ role === 'medico' ? 'Mi panel' : 'Core' }}</div>
       <template v-for="p in core" :key="p.id">
         <div v-if="coincide(p)" :class="['item', { activo: pestana.id === p.id }]" :title="p.texto" @click="pestana = p">
           <Icono :nombre="p.icono" /><span class="texto">{{ p.texto }}</span>
         </div>
       </template>
 
-      <div class="seccion">Administración</div>
-      <div v-for="s in submenus" :key="s.texto">
+      <div v-if="role === 'admin'" class="seccion">Administración</div>
+      <div v-for="s in role === 'admin' ? submenus : []" :key="s.texto">
         <div class="item" :title="s.texto" @click="s.abierto = !s.abierto">
           <Icono :nombre="s.icono" /><span class="texto">{{ s.texto }}</span>
           <span :class="['flecha', { abierta: s.abierto || busqueda }]"><Icono nombre="derecha" /></span>
@@ -152,7 +166,7 @@ onBeforeUnmount(() => document.removeEventListener('click', cerrarPerfil))
 
     <div class="principal">
       <header class="encabezado">
-        <h2>{{ role === 'admin' ? pestana.texto : 'MediHonorarios' }}</h2>
+        <h2>{{ pestana.texto }}</h2>
         <div class="perfil">
           <button class="perfil-boton" @click="menuPerfil = !menuPerfil">
             <span class="avatar">{{ iniciales(nombre) }}</span>
@@ -166,11 +180,8 @@ onBeforeUnmount(() => document.removeEventListener('click', cerrarPerfil))
       </header>
 
       <main class="contenido">
-        <component v-if="role === 'admin'" :is="pestana.componente" :key="pestana.id" />
-        <!-- gerencia y médico: sus pantallas vienen después -->
-        <div v-else class="tarjeta">
-          <p>Tus pantallas estarán disponibles pronto.</p>
-        </div>
+        <!-- v-bind pasa las props de la pantalla (ej: soloLectura para la gerencia) -->
+        <component :is="pestana.componente" :key="pestana.id" v-bind="pestana.props || {}" />
       </main>
     </div>
   </div>

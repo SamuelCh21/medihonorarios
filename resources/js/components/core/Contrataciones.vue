@@ -9,6 +9,9 @@ import GraficosContratacion from './GraficosContratacion.vue'
 
 // CORE: el servidor analiza a los médicos externos y dice si conviene pasarlos a planta.
 // Esta pantalla solo muestra lo que el servidor calculó (no calcula nada).
+// La gerencia la usa con soloLectura: ve las recomendaciones pero no puede pasar a nadie a planta.
+defineProps({ soloLectura: Boolean })
+
 const analisis = ref(null)
 const error = ref('')
 const filtro = ref('todos')
@@ -127,6 +130,7 @@ onMounted(cargar)
       <p class="nota">
         Se comparan los honorarios que le pagamos como externo (promedio mensual) contra lo que costaría de planta:
         sueldo de su especialidad + honorarios de planta. Haz clic en un médico para ver por qué se tomó la decisión.
+        <template v-if="soloLectura">Pasar a un médico a planta lo hace el administrador.</template>
       </p>
 
       <div class="tabla-scroll">
@@ -134,7 +138,7 @@ onMounted(cargar)
           <thead>
             <tr>
               <th></th><th>Médico</th><th>Llamados al mes</th><th>Le pagamos (externo)</th>
-              <th>Costaría de planta</th><th>Ahorro al mes</th><th>Decisión</th><th></th>
+              <th>Costaría de planta</th><th>Ahorro al mes</th><th>Decisión</th><th v-if="!soloLectura"></th>
             </tr>
           </thead>
           <tbody>
@@ -161,14 +165,14 @@ onMounted(cargar)
                   <span :class="['etiqueta', 'punto', decisiones[m.decision].color]">{{ decisiones[m.decision].texto }}</span>
                   <span v-if="m.prioridad === 'alta'" class="etiqueta punto naranja">Prioridad alta</span>
                 </td>
-                <td>
+                <td v-if="!soloLectura">
                   <button v-if="m.decision === 'contratar'" class="pequeno" @click.stop="contratar(m)">Pasar a planta</button>
                 </td>
               </tr>
 
               <!-- detalle: barras y la explicación de la decisión -->
               <tr v-if="abiertos[m.medico_id]" class="detalle">
-                <td colspan="8">
+                <td :colspan="soloLectura ? 7 : 8">
                   <div class="fila-barra">
                     <span>Externo</span>
                     <div class="pista"><div :style="{ width: ancho(m.costo_externo, m), background: 'var(--barra-externo)' }"></div></div>

@@ -873,6 +873,67 @@ tr.detalle:hover td {
   height: 280px;
 }
 
+/* ===== estadísticas ===== */
+.barra-periodo {
+  margin-bottom: 14px;
+}
+
+.barra-periodo .nota {
+  flex: 1;
+  margin: 0;
+}
+
+.rankings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.rankings .tarjeta {
+  margin-bottom: 0;
+}
+
+.fila-ranking {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--borde);
+}
+
+.fila-ranking:last-of-type {
+  border-bottom: none;
+}
+
+.puesto {
+  width: 18px;
+  color: var(--texto-suave);
+  font-size: 13px;
+  text-align: center;
+}
+
+.ranking-texto {
+  flex: 1;
+  min-width: 0;
+}
+
+.ranking-linea {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 5px;
+}
+
+.ranking-linea small {
+  color: var(--texto-suave);
+}
+
+.ranking-texto .pista {
+  height: 6px;
+  border: none;
+  background: var(--neutro-suave);
+}
+
 /* ===== barra de progreso con marcas (fidelidad) ===== */
 .progreso {
   position: relative;
@@ -1028,7 +1089,8 @@ tr.detalle:hover td {
     width: 100%;
   }
 
-  .graficos {
+  .graficos,
+  .rankings {
     grid-template-columns: 1fr;
   }
 }

@@ -38,8 +38,8 @@ class ContratacionController extends Controller
             $honorariosExterno = 0;
             $honorariosPlanta = 0;
             foreach ($medico->atenciones as $atencion) {
-                $honorariosExterno += $this->honorario($reglas, 'externo', $atencion->monto_cobrado);
-                $honorariosPlanta += $this->honorario($reglas, 'planta', $atencion->monto_cobrado);
+                $honorariosExterno += ReglaHonorario::honorario($reglas, 'externo', $atencion->monto_cobrado);
+                $honorariosPlanta += ReglaHonorario::honorario($reglas, 'planta', $atencion->monto_cobrado);
             }
 
             // todo se pasa a promedio mensual
@@ -105,13 +105,5 @@ class ContratacionController extends Controller
         $medico->update(['tipo_vinculacion' => 'planta']);
 
         return response()->json(['mensaje' => $medico->nombre . ' ahora es médico de planta']);
-    }
-
-    // honorario de una atención: la regla de mayor umbral que alcance el monto, según el tipo
-    private function honorario($reglas, string $tipo, float $monto): float
-    {
-        $regla = $reglas->first(fn ($r) => $r->tipo_vinculacion === $tipo && $monto >= $r->umbral);
-
-        return $monto * $regla->porcentaje / 100;
     }
 }
