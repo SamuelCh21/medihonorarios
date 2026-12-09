@@ -7,7 +7,7 @@ Sistema web para clínicas y centros médicos privados que trabajan con médicos
 
 Materia: ISWZ3101 Ingeniería Web (UDLA).
 
-> **Estado del proyecto:** ya están el login, la administración (entrega 1), el core de decisiones (entrega 2) y las pantallas de los tres roles: administración, gerencia (con estadísticas) y médico. La versión desplegada en Render todavía es la de la entrega 1.
+> **Estado del proyecto:** ya están el login, la administración (entrega 1), el core de decisiones (entrega 2) y las pantallas de los tres roles: administración, gerencia (con estadísticas) y médico. La versión completa está desplegada en Render (ver [Enlaces](#enlaces)).
 
 ---
 
@@ -360,17 +360,16 @@ Variables de entorno que se configuran en el panel de Render (las claves secreta
 | `LOG_CHANNEL` | `stderr` |
 | `RUN_SEED` | `true` solo en el primer despliegue; después `false` para no duplicar datos |
 
-La base PostgreSQL gratis de Render expira a los 30 días de crearla.
-
-**Pendiente para desplegar el core:** las migraciones nuevas corren solas, pero la base de producción no tiene las reglas de planta, los sueldos ni las reglas de descuento. Hay que cargarlos (resembrando la base de producción o desde la administración) antes de usar *Contrataciones*.
+La base PostgreSQL gratis de Render expira a los 30 días de crearla. Cuando vence, se crea una base nueva, se pega su *Internal Database URL* en `DB_URL` y se despliega una vez con `RUN_SEED=true` para cargar los datos de demo (después se vuelve a `false`). La base actual se creó el 8 de diciembre de 2026.
 
 ---
 
 ## Enlaces
 
-- Aplicación desplegada (versión de la entrega 1): https://medihonorarios.onrender.com (plan gratis: si lleva 15 minutos sin visitas se duerme y la primera carga tarda cerca de un minuto)
+- Aplicación desplegada: https://medihonorarios.onrender.com (plan gratis: si lleva 15 minutos sin visitas se duerme y la primera carga tarda cerca de un minuto)
 - Repositorio: https://github.com/SamuelCh21/medihonorarios
-- Video de la administración: https://youtu.be/FX7BvKHeClE
+- Video de la aplicación: https://youtu.be/SAekCd8A_xs
+- Video de la entrega 1 (administración): https://youtu.be/FX7BvKHeClE
 
 ## Autor
 
